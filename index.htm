@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Emoji Sentence Slots</title>
+    <!-- Load Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Load a fun, game-like font from Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+    
+    <style>
+        /* Apply the game font */
+        body {
+            font-family: 'Press Start 2P', cursive;
+            background-color: #3b82f6; /* A bright blue background */
+        }
+        
+        /* Custom class for the "reels" */
+        .reel {
+            width: 6rem; /* 96px */
+            height: 6rem; /* 96px */
+            background-color: white;
+            border-radius: 0.75rem; /* rounded-xl */
+            box-shadow: inset 0 4px 6px rgba(0, 0, 0, 0.1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3.75rem; /* text-6xl */
+            line-height: 1;
+            overflow: hidden;
+            transition: all 0.2s ease-in-out;
+        }
+
+        /* Animation for when the reel is spinning */
+        .spinning {
+            animation: shake 0.5s cubic-bezier(.36,.07,.19,.97) both infinite;
+        }
+        
+        @keyframes shake {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-5px); }
+        }
+
+        /* Styling for the big red "PULL" button */
+        #lever-button {
+            background: linear-gradient(145deg, #f87171, #dc2626);
+            border-bottom: 8px solid #991b1b; /* Dark red bottom for 3D effect */
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.2);
+            transition: all 0.1s ease-in-out;
+        }
+
+        #lever-button:active {
+            transform: translateY(4px);
+            border-bottom-width: 4px;
+            box-shadow: 0 5px 10px rgba(0, 0, 0, 0.2);
+        }
+
+        /* Styling for the reset button */
+        #reset-button {
+            background: linear-gradient(145deg, #60a5fa, #2563eb);
+            border-bottom: 6px solid #1d4ed8;
+            box-shadow: 0 8px 15px rgba(0, 0, 0, 0.15);
+        }
+
+        #reset-button:active {
+            transform: translateY(3px);
+            border-bottom-width: 3px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+        }
+    </style>
+</head>
+<body class="bg-blue-500 flex items-center justify-center min-h-screen p-4">
+
+    <div class="w-full max-w-lg mx-auto">
+        <!-- The Slot Machine Frame -->
+        <div class="bg-red-600 rounded-3xl shadow-2xl p-6 md:p-10 border-8 border-yellow-400">
+            
+            <!-- Title (REMOVED) -->
+            
+            <!-- Message Display (REMOVED) -->
+            
+            <!-- Reels Container -->
+            <div class="bg-gray-800/50 rounded-2xl p-4 md:p-6 mb-8 mt-6"> <!-- Added mt-6 for spacing -->
+                <div class="flex justify-around space-x-2 md:space-x-4">
+                    <div id="reel1" class="reel">❓</div>
+                    <div id="reel2" class="reel">❓</div>
+                    <div id="reel3" class="reel">❓</div>
+                    <div id="reel4" class="reel">❓</div>
+                </div>
+                <div class="flex justify-around space-x-2 md:space-x-4 mt-2 text-white text-xs md:text-sm text-center">
+                    <div class="w-24">時間</div>
+                    <div class="w-24">人物</div>
+                    <div class="w-24">地點</div>
+                    <div class="w-24">動作</div>
+                </div>
+            </div>
+
+            <!-- Controls -->
+            <div class="flex justify-center">
+                <!-- The Lever (as a big button) -->
+                <button id="lever-button" class="text-white text-4xl font-bold py-6 px-16 rounded-2xl">
+                    拉
+                </button>
+                
+                <!-- Reset Button (hidden initially) -->
+                <button id="reset-button" class="hidden text-white text-2xl font-bold py-4 px-10 rounded-2xl transition-all">
+                    再玩一次
+                </button>
+            </div>
+        </div>
+
+        <!-- Final Sentence Display (hidden initially) -->
+         <div id="sentence-display" class="hidden mt-8 bg-white/90 rounded-2xl p-6 shadow-xl">
+             <h3 class="text-xl text-center text-gray-800 mb-4">你的句子！</h3>
+             <div class="flex flex-wrap justify-center gap-4">
+                <div id="sentence-time" class="text-center"></div>
+                <div id="sentence-person" class="text-center"></div>
+                <div id="sentence-place" class="text-center"></div>
+                <div id="sentence-action" class="text-center"></div>
+             </div>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // --- EMOJI DATA ---
+            const EMOJI_DATA = {
+                TIME: ['☀️', '🌧', '❄️', '🌃', '🌅', '🎆', '🗓', '🎄', '🧧', '🏮'],
+                PLACE: ['🏠', '🏖', '🛶', '🚗', '🏫', '🏨'],
+                PERSON: ['🐱', '🐶', '🐒', '🎅🏻', '👨🏻‍⚕️', '👴🏻', '👮🏻‍♂️', '👨🏻‍🍳', '👩🏻‍🏫', '👶🏻', '👧🏻', '🧒🏻', '🧔🏻', '👩🏻', '👵🏻'],
+                ACTION: ['⛹🏼‍♀️', '🏊‍♀️', '🚴‍♀️', '🎨', '🩰', 'G', '🎮', '🧩', '🎤', '🎹', '✈️', '🛒', '🛌🏻', '🛀', '🧋', '🤸🏼', '✍🏼', '🪁', 'G']
+            };
+            const CATEGORIES = ['TIME', 'PERSON', 'PLACE', 'ACTION'];
+            const CATEGORY_NAMES_ZH = { 'TIME': '時間', 'PLACE': '地點', 'PERSON': '人物', 'ACTION': '動作' };
+
+            // --- STATE VARIABLES ---
+            let currentSpin = 0;
+            let selectedEmojis = ['', '', '', ''];
+            let isSpinning = false;
+            let audioCtx; // For sound effects
+
+            // --- DOM ELEMENTS ---
+            const leverButton = document.getElementById('lever-button');
+            const resetButton = document.getElementById('reset-button');
+            // const messageDisplay = document.getElementById('message-display'); // REMOVED
+            const reels = [
+                document.getElementById('reel1'),
+                document.getElementById('reel2'),
+                document.getElementById('reel3'),
+                document.getElementById('reel4')
+            ];
+            const sentenceDisplay = document.getElementById('sentence-display');
+            const sentenceParts = [
+                document.getElementById('sentence-time'),
+                document.getElementById('sentence-person'),
+                document.getElementById('sentence-place'),
+                document.getElementById('sentence-action')
+            ];
+
+            // --- FUNCTIONS ---
+
+            /**
+             * Resets the game to its initial state
+             */
+            function resetGame() {
+                currentSpin = 0;
+                selectedEmojis = ['', '', '', ''];
+                isSpinning = false;
+
+                reels.forEach(reel => {
+                    reel.textContent = '❓';
+                    reel.classList.remove('spinning');
+                });
+
+                // messageDisplay.textContent = '請拉桿開始！ (時間)'; // REMOVED
+                leverButton.classList.remove('hidden');
+                resetButton.classList.add('hidden');
+                sentenceDisplay.classList.add('hidden');
+            }
+
+            /**
+             * Handles the lever pull
+             */
+            function spinReel() {
+                if (isSpinning || currentSpin >= 4) return;
+                
+                if (!audioCtx) { // Initialize audio on first user interaction
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                playLeverSound(); // Play sound
+
+                isSpinning = true;
+                leverButton.disabled = true; // Prevent multiple clicks
+
+                const category = CATEGORIES[currentSpin];
+                const emojiList = EMOJI_DATA[category];
+                const targetReel = reels[currentSpin];
+
+                // Pick the final emoji
+                const randomEmoji = emojiList[Math.floor(Math.random() * emojiList.length)];
+                selectedEmojis[currentSpin] = randomEmoji;
+
+                // Start the spinning animation
+                targetReel.classList.add('spinning');
+                let spinCount = 0;
+                const spinInterval = setInterval(() => {
+                    // Show a random emoji from the list
+                    targetReel.textContent = emojiList[Math.floor(Math.random() * emojiList.length)];
+                    spinCount++;
+
+                    // Stop spinning after ~1 second
+                    if (spinCount > 10) {
+                        clearInterval(spinInterval);
+                        targetReel.classList.remove('spinning');
+                        targetReel.textContent = randomEmoji;
+                        currentSpin++;
+                        updateGameState();
+                    }
+                }, 100);
+            }
+
+            /**
+             * Updates the game state after a spin
+             */
+            function updateGameState() {
+                if (currentSpin >= 4) {
+                    // Game Over
+                    // messageDisplay.textContent = '你完成了一個句子！'; // REMOVED
+                    leverButton.classList.add('hidden');
+                    resetButton.classList.remove('hidden');
+                    showFinalSentence();
+                } else {
+                    // Next spin
+                    // const nextCategory = CATEGORIES[currentSpin]; // REMOVED
+                    // const nextCategoryZH = CATEGORY_NAMES_ZH[nextCategory]; // REMOVED
+                    // messageDisplay.textContent = `請拉桿！ (${nextCategoryZH})`; // REMOVED
+                }
+                isSpinning = false; // Re-enable spinning
+                leverButton.disabled = false;
+            }
+
+            /**
+             * Displays the final sentence elements
+             */
+            function showFinalSentence() {
+                CATEGORIES.forEach((category, index) => {
+                    const categoryZH = CATEGORY_NAMES_ZH[category];
+                    sentenceParts[index].innerHTML = `
+                        <div class="text-sm font-bold text-gray-600">${categoryZH}</div>
+                        <div class="text-6xl mt-1">${selectedEmojis[index]}</div>
+                    `;
+                });
+                sentenceDisplay.classList.remove('hidden');
+            }
+            
+            // --- SOUND FUNCTIONS ---
+
+            /**
+             * Plays a "boing" sound for the lever
+             */
+            function playLeverSound() {
+                if (!audioCtx) return;
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.type = 'triangle';
+                gainNode.gain.setValueAtTime(0.5, audioCtx.currentTime);
+
+                // Pitch sweep down
+                oscillator.frequency.setValueAtTime(880, audioCtx.currentTime); // Start high
+                oscillator.frequency.linearRampToValueAtTime(220, audioCtx.currentTime + 0.1); // End lower
+
+                // Fade out
+                gainNode.gain.linearRampToValueAtTime(0.001, audioCtx.currentTime + 0.2);
+
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.2);
+            }
+
+            /**
+             * Plays a "pop" sound for reset
+             */
+            function playResetSound() {
+                if (!audioCtx) return;
+                const oscillator = audioCtx.createOscillator();
+                const gainNode = audioCtx.createGain();
+
+                oscillator.connect(gainNode);
+                gainNode.connect(audioCtx.destination);
+
+                oscillator.type = 'sine';
+                gainNode.gain.setValueAtTime(0.3, audioCtx.currentTime);
+                oscillator.frequency.setValueAtTime(440, audioCtx.currentTime); // A simple beep
+                
+                // Quick fade out
+                gainNode.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + 0.1);
+
+                oscillator.start(audioCtx.currentTime);
+                oscillator.stop(audioCtx.currentTime + 0.1);
+            }
+
+
+            // --- EVENT LISTENERS ---
+            leverButton.addEventListener('click', spinReel);
+            resetButton.addEventListener('click', () => {
+                if (!audioCtx) { // Initialize audio if it hasn't been
+                    audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                }
+                playResetSound();
+                resetGame();
+            });
+
+            // --- INITIALIZE GAME ---
+            resetGame();
+        });
+    </script>
+</body>
+</html>
